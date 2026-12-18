@@ -1,0 +1,82 @@
+{
+	"manifest_version": 3,
+	"name": "VTOP Helper",
+	"description": "Enhance your VTOP in one-click.",
+	"version": "1.6.1",
+	"author": "VTOP Helper",
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "vtop-helper@vit.local",
+			"strict_min_version": "128.0"
+		}
+	},
+	"icons": {
+		"16": "assets/icons/img_16.png",
+		"48": "assets/icons/img_48.png",
+		"128": "assets/icons/img_128.png"
+	},
+	"permissions": [
+		"webRequest",
+		"downloads",
+		"storage",
+		"tabs",
+		"identity",
+		"alarms",
+		"notifications"
+	],
+	"host_permissions": [
+		"*://vtop.vit.ac.in/*",
+		"*://vtopcc.vit.ac.in/vtop/*",
+		"*://vtop.vitbhopal.ac.in/vtop/*"
+	],
+	"background": {
+		"scripts": [
+			"service_worker/background.js"
+		]
+	},
+	"content_scripts": [
+		{
+			"matches": [
+				"*://vtop.vit.ac.in/*",
+				"*://vtopcc.vit.ac.in/vtop/*",
+				"*://vtop.vitbhopal.ac.in/vtop/*"
+			],
+			"js": [
+				"js/captcha/bitmaps.js",
+				"js/captcha/captchaparser.js",
+				"js/attendance.js",
+				"js/course_page.js",
+				"js/exam_schedule.js",
+				"js/marks_page.js",
+				"js/navbar.js",
+				"js/navbarcc.js",
+				"js/on_duty.js",
+				"js/time_table.js"
+			]
+		},
+		{
+			"matches": [
+				"*://vtop.vit.ac.in/*",
+				"*://vtopcc.vit.ac.in/vtop/*",
+				"*://vtop.vitbhopal.ac.in/vtop/*"
+			],
+			"js": [
+				"js/unlock.js"
+			],
+			"run_at": "document_start",
+			"world": "MAIN"
+		}
+	],
+	"web_accessible_resources": [
+		{
+			"matches": [
+				"*://*.vit.ac.in/*",
+				"*://*.vitbhopal.ac.in/*"
+			],
+			"resources": []
+		}
+	],
+	"action": {
+		"default_popup": "html/popup.html"
+	}
+}
