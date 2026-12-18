@@ -15,6 +15,7 @@ This patch fixes that without touching the watched container.
    - Adds the total / lost-weightage / FAT pass-fail rows to the clone.
    - Inserts the clone above the original and hides the original using an injected CSS rule only.
    - Rebuilds automatically when VTOP reloads marks (semester change, AJAX update), ignoring its own clone.
+   - **Scoped to Marks View only**: requires the Marks table header (`Mark Title` + `Weightage %`/`Scored Mark`), so other VTOP pages that also use `#fixedTableContainer` (Exam Schedule, Attendance, etc.) are left completely untouched.
 2. **Renamed extension identity** (to rule out name/ID detection)
    - Chrome: name `VTOP Helper`, `key` removed (new unpacked extension ID), unused `web_accessible_resources` removed.
    - Firefox/Zen: name `VTOP Helper`, Gecko ID `vtop-helper@vit.local`, injected classes/IDs/console prefixes renamed (`viboot-*` → `vtop-helper-*`).

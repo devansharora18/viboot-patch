@@ -166,6 +166,25 @@
     return true;
   }
 
+  // Only touch the container when it actually holds the Marks View tables.
+  // Other VTOP pages (exam schedule, attendance, etc.) also use
+  // #fixedTableContainer, so never clone/hide those.
+  function isMarksTableContainer(container) {
+    if (!container) return false;
+    const headerRows = container.querySelectorAll('tr.tableHeader-level1, .tableHeader-level1');
+    for (const row of headerRows) {
+      const text = (row.textContent || '').toLowerCase();
+      if (text.includes('mark title') && (text.includes('weightage') || text.includes('scored'))) return true;
+    }
+    const tables = container.querySelectorAll('table.customTable-level1');
+    for (const table of tables) {
+      const firstRow = table.querySelector('tr');
+      const text = ((firstRow && firstRow.textContent) || '').toLowerCase();
+      if (text.includes('mark title')) return true;
+    }
+    return false;
+  }
+
   function hideOriginal(hide) {
     const existing = document.getElementById(STYLE_ID);
     if (hide) {
@@ -180,22 +199,27 @@
     }
   }
 
+  function cleanup() {
+    const old = document.getElementById(CLONE_ID);
+    if (old) old.remove();
+    hideOriginal(false);
+  }
+
   let retryTimer = null;
   let retryLeft = 0;
 
   function rebuild() {
     clearTimeout(retryTimer);
     const container = document.getElementById(CONTAINER_ID);
-    if (!container) {
-      hideOriginal(false);
-      const old = document.getElementById(CLONE_ID);
-      if (old) old.remove();
+    if (!container || !isMarksTableContainer(container)) {
+      cleanup();
       if (retryLeft-- > 0) retryTimer = setTimeout(rebuild, 150);
       return;
     }
 
     const hasContent = container.children.length > 0 || container.textContent.trim().length > 0;
     if (!hasContent) {
+      cleanup();
       if (retryLeft-- > 0) retryTimer = setTimeout(rebuild, 150);
       return;
     }
@@ -236,19 +260,33 @@
       if (target.closest && target.closest('#' + CONTAINER_ID)) {
         relevant = true;
       } else {
-        for (const node of rec.addedNodes) {
-          if (isOurNode(node)) continue;
+        let hasForeignNode = false;
+        for (const node of [...rec.addedNodes, ...rec.removedNodes]) {
+          if (!node || node.nodeType !== 1) continue;
+          if (isOurNode(node) || node.id === STYLE_ID) continue;
+          hasForeignNode = true;
           if (
-            node.nodeType === 1 &&
-            (node.id === CONTAINER_ID || (node.querySelector && node.querySelector('#' + CONTAINER_ID)))
+            node.id === CONTAINER_ID ||
+            (node.querySelector && node.querySelector('#' + CONTAINER_ID)) ||
+            (node.matches && node.matches('.customTable-level1, .tableHeader-level1, .tableContent-level1'))
           ) {
             relevant = true;
             break;
           }
         }
+        // Wholesale content replacement when leaving/entering a page
+        if (
+          !relevant &&
+          hasForeignNode &&
+          rec.removedNodes.length > 0 &&
+          target.closest &&
+          target.closest('#page-wrapper, #b5-pagewrapper')
+        ) {
+          relevant = true;
+        }
       }
       if (relevant) {
-        scheduleRebuild(30);
+        scheduleRebuild(8);
         return;
       }
     }
@@ -257,11 +295,13 @@
   if (document.documentElement) {
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
-  scheduleRebuild(20);
+  scheduleRebuild(2);
 
-  chrome.runtime.onMessage.addListener((request) => {
-    if (request && request.message === 'mark_view_page') {
-      scheduleRebuild(60);
-    }
-  });
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((request) => {
+      if (request && request.message === 'mark_view_page') {
+        scheduleRebuild(60);
+      }
+    });
+  }
 })();
