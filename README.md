@@ -18,9 +18,12 @@ This patch fixes that without touching the watched container.
 2. **Renamed extension identity** (to rule out name/ID detection)
    - Chrome: name `VTOP Helper`, `key` removed (new unpacked extension ID), unused `web_accessible_resources` removed.
    - Firefox/Zen: name `VTOP Helper`, Gecko ID `vtop-helper@vit.local`, injected classes/IDs/console prefixes renamed (`viboot-*` → `vtop-helper-*`).
-3. **Inspect / DevTools unblocked** (`js/unlock.js`, `document_start`, `MAIN` world)
+3. **Inspect / DevTools unblocked + DevTools-detection bypassed** (`js/unlock.js`, `document_start`, `MAIN` world)
    - Stops VTOP's handlers from seeing `contextmenu`, right-click `mousedown`, and selection/copy/drag blockers, while keeping native browser behavior.
    - Passes through `F12`, `Ctrl+Shift+I/J/C/K`, `Ctrl+U`, `Ctrl+S` without calling `preventDefault`, so DevTools / view-source / save work.
+   - Spoofs `outerWidth`/`outerHeight` and `screen.width/height/availWidth/availHeight` to match the viewport, defeating `outerWidth - innerWidth > threshold` checks while DevTools is docked.
+   - Clamps per-call `performance.now()` deltas so `debugger` / console-print timing checks never see the pause caused by open DevTools.
+   - Filters console bait objects (Dates/Functions/RegExps/Elements with own getters or overridden `toString`) before they reach the real console, and blocks `window.devtoolsFormatters` hijacking.
 
 ## Install
 
